@@ -1,4 +1,5 @@
-@font-face{font-family:Vazir;src:url(arabic.woff2);font-display:swap}
+@font-face{font-family:Vazir;src:url(arabic.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:Vazir;src:url(bold.woff2);font-weight:700;font-display:swap}
 *{box-sizing:border-box}
 :root{--green:#185944;--ink:#183b33;--dim:#51685f;--paper:#fcf9f2;--mint:#e5eee3;--line:#d9e1d6}
 body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.75 Vazir,Arial,sans-serif}
