@@ -64,38 +64,17 @@ function canNotify() {
 }
 function reminders() {
   const toggle = preferences.alerts ? 'نوقّف الإشعارات' : 'نفعّل الإشعارات';
-  const time = preferences.time || (preferences.alerts?'00:00':'09:00');
   return `<h1>رسائل التوعية</h1>
-  <section class="card schedule"><h2>تذكير كلّ نهار</h2>
-    <p>توصلك رسالة كي يكون التطبيق محلول قدّامك، وإلّا أوّل ما تحلّو بعد الوقت اللي تختارو في نفس النهار.</p>
-    <label>وقت التذكير<input type="time" id="dailyTime" value="${time}" required></label>
+  <section class="card schedule"><h2>تذكير على ريتمك</h2>
+    <p>نختارولك وقت حسب عاداتك ووقت المتابعة متاع البارح. توصلك رسالة واحدة في النهار كي يكون التطبيق محلول، وإلّا كي ترجع قبل التسعة متاع الليل.</p>
     <small>الإشعار ينجم يظهر على شاشة القفل.</small>
-    ${canNotify() || preferences.alerts ? button(toggle,'alerts',preferences.alerts?'secondary':'primary'):'<small>الإشعارات موش متاحة. ثبّت في إعدادات المتصفّح. رسالة اليوم تلقاها ديما في الرئيسية.</small>'}
-    ${preferences.alerts ? button('نجرّب إشعار توّا','previewAlert','primary'):''}
+    ${canNotify() || preferences.alerts ? button(toggle,'alerts',preferences.alerts?'secondary':'primary'):'<small>الإشعارات موش متاحة. تلقى رسالة اليوم ديما في الرئيسية.</small>'}
   </section>
-  <details class="card"><summary>تذكير بالروزنامة والتطبيق مسكّر (اختياري)</summary>
-  <div class="schedule">
-    <p>اختار وقت وحمّل ملفّ الأسبوع الجاي. افتحو وزيد المواعيد لروزنامتك، بداية من غدوة.</p>
-    <label>وقت التذكير<input type="time" id="reminderTime" value="${time}" required></label>
-    ${button('نحمّل 7 تذكيرات','calendar','primary')}
-    <small>الملفّ فيه رسائل عامّة برك. الروزنامة تنجم تتزامن مع حسابك. ثبّت في التنبيهات وفسّخ المواعيد من الروزنامة كي تحبّ توقّفها.</small>
-  </div></details>
   <h2>رسائل الأسبوع</h2>${messages.map(([title,body],i)=>card((i===dailyIndex()?'اليوم · ':'')+title,body)).join('')}`;
 }
-document.addEventListener('change',event=>{
-  const field=event.target;
-  if(field.id!=='dailyTime' || !field.reportValidity()) return;
-  preferences.time=field.value;
-  persistPreferences();
-  flash('تسجّل وقت التذكير');
-  sendDaily();
-});
 async function toggleAlerts() {
   if(preferences.alerts) preferences.alerts=false;
   else {
-    const field=document.querySelector('#dailyTime');
-    if(!field.reportValidity()) return;
-    preferences.time=field.value;
     try {
       if(!canNotify() || await Notification.requestPermission()!=='granted') {
         show('reminders');
@@ -108,23 +87,33 @@ async function toggleAlerts() {
   show('reminders');
   if(preferences.alerts) sendDaily();
 }
-async function showWebAlert([title,body],preview) {
+// Local wall-clock minutes. Use the prior day's routine only when available.
+function reminderMinute(now, currentPlan) {
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate()-1);
+  const last = new Date(dateKey(currentPlan.lastCheck)===dateKey(now) ? currentPlan.previousCheck : currentPlan.lastCheck);
+  if (Number.isFinite(last.getTime()) && dateKey(last) === dateKey(yesterday)) {
+    return Math.max(480, Math.min(1200, last.getHours()*60 + last.getMinutes()-30));
+  }
+  // First vape at waking, after breakfast, later in the day, or occasionally.
+  return [480, 540, 720, 1080][currentPlan.answers[1]] ?? 720;
+}
+function reminderDue(now,currentPlan,sent) {
+  const minutes = now.getHours()*60 + now.getMinutes();
+  return minutes < 21*60 && sent !== dateKey(now) && minutes >= reminderMinute(now,currentPlan);
+}
+async function showWebAlert([title,body]) {
   const registration=await navigator.serviceWorker.getRegistration();
   if(!registration?.active || Notification.permission!=='granted') throw Error();
-  await registration.showNotification(preview?'تجربة · '+title:title,{
-    body,lang:'ar-TN',dir:'rtl',icon:'icon192.png',tag:preview?'vquit-preview':'vquit-daily'
-  });
+  await registration.showNotification(title,{body,lang:'ar-TN',dir:'rtl',icon:'icon192.png',tag:'vquit-daily'});
 }
-async function sendDaily(preview=false) {
+async function sendDaily() {
   const now=new Date();
-  const today=dateKey(now);
-  const clock=pad(now.getHours())+':'+pad(now.getMinutes());
-  if(!plan || !preferences.alerts || document.hidden || sending) return;
-  if(!preview && (preferences.sent===today || clock<(preferences.time || '00:00'))) return;
+  if(!plan || !preferences.alerts || document.hidden || sending || !reminderDue(now,plan,preferences.sent)) return;
   sending=true;
   try {
-    await showWebAlert(messages[dailyIndex()],preview);
-    if(!preview) preferences.sent=today;
+    await showWebAlert(messages[dailyIndex()]);
+    preferences.sent=dateKey(now);
   } catch {
     preferences.alerts=false;
     flash('ما نجّمناش نبعثوا الإشعار. ثبّت في إعدادات المتصفّح.');
@@ -134,42 +123,4 @@ async function sendDaily(preview=false) {
     persistPreferences();
   }
 }
-// Fold iCalendar lines by UTF-8 byte length without splitting Arabic characters.
-function foldLine(line) {
-  const encoder=new TextEncoder();
-  let length=0, result='';
-  for(const char of line) {
-    const size=encoder.encode(char).length;
-    if(length+size>75) {
-      result+='\r\n ';
-      length=1;
-    }
-    result+=char;
-    length+=size;
-  }
-  return result;
-}
-function downloadCalendar() {
-  const field=document.querySelector('#reminderTime');
-  if(!field.reportValidity()) return;
-  const time=field.value.replace(':','')+'00';
-  const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
-  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vquit//Awareness//AR','CALSCALE:GREGORIAN'];
-  for(let i=1;i<=7;i++) {
-    const date=new Date();
-    date.setDate(date.getDate()+i);
-    const local=dateKey(date).replaceAll('-','');
-    const [title,body]=messages[(dailyIndex()+i)%messages.length];
-    lines.push('BEGIN:VEVENT','UID:vquit-'+local+'@artificialgoodgame.github.io','DTSTAMP:'+stamp,
-      'DTSTART:'+local+'T'+time,'DURATION:PT5M','SUMMARY:Vquit · '+title,'DESCRIPTION:'+body,
-      'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:PT0S','DESCRIPTION:'+body,
-      'END:VALARM','END:VEVENT');
-  }
-  lines.push('END:VCALENDAR','');
-  const file=new Blob([lines.map(foldLine).join('\r\n')],{type:'text/calendar;charset=utf-8'});
-  const link=document.createElement('a');
-  link.href=URL.createObjectURL(file);
-  link.download='Vquit.ics';
-  link.click();
-  setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-}
+

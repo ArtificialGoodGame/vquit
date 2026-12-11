@@ -157,7 +157,8 @@ function slip() {
 function record(kind) {
   const now = Date.now();
   if(now<plan.start) return show('home');
-  const next = {...plan,checks:{...plan.checks,[dateKey(now)]:kind}};
+  const next = {...plan,lastCheck:now,checks:{...plan.checks,[dateKey(now)]:kind}};
+  if(plan.lastCheck && dateKey(plan.lastCheck)!==dateKey(now)) next.previousCheck=plan.lastCheck;
   if(kind==='slip') {
     next.last = now;
     next.freezes = remaining(now);
@@ -227,9 +228,7 @@ document.addEventListener('click',e=>{
     return;
   }
   if(name==='confirmSlip') return record('slip');
-  if(name==='calendar') return downloadCalendar();
   if(name==='alerts') return toggleAlerts();
-  if(name==='previewAlert') return sendDaily(true);
   if(name==='good'||name==='hard') return record(name);
   if(name==='settings') answers=[...plan.answers];
   show(name,Number(value||0));
