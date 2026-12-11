@@ -20,7 +20,7 @@ h1{font-size:clamp(30px,4vw,46px);line-height:1.5;letter-spacing:-.7px}
 h2{font-size:22px}
 p,small{color:var(--dim)}
 .hero{display:flex;align-items:center;justify-content:space-between;min-height:calc(94svh - 96px);gap:5%;padding-bottom:5vh;touch-action:pan-y}
-.hero img{width:49%;max-height:69svh;object-fit:contain;mix-blend-mode:multiply;user-select:none}
+.hero img{width:49%;max-height:69svh;object-fit:contain;user-select:none;mask-image:linear-gradient(to right,transparent,#000 2%,#000 98%,transparent),linear-gradient(transparent,#000 2%,#000 98%,transparent);mask-composite:intersect}
 .copy{width:45%}
 .copy h1{font-size:clamp(40px,4.35vw,64px);line-height:1.42}
 .copy p{font-size:clamp(19px,1.7vw,24px);margin:16px 0 24px;max-width:420px}
