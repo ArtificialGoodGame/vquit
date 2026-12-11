@@ -1,0 +1,5 @@
+{
+  "name":"Vquit · نبطّل الفيب","short_name":"Vquit","lang":"ar-TN","dir":"rtl",
+  "start_url":"./","display":"standalone","theme_color":"#fcf9f2","background_color":"#fcf9f2",
+  "icons":[{"src":"icon192.png","sizes":"192x192","type":"image/png"},{"src":"icon512.png","sizes":"512x512","type":"image/png"}]
+}

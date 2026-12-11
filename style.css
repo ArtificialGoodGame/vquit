@@ -1,0 +1,76 @@
+@font-face{font-family:Vazir;src:url(arabic.woff2);font-display:swap}
+*{box-sizing:border-box}
+:root{--green:#185944;--ink:#183b33;--dim:#51685f;--paper:#fcf9f2;--mint:#e5eee3;--line:#d9e1d6}
+body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.75 Vazir,Arial,sans-serif}
+header,main{width:min(90%,1100px);margin:auto}
+header,.row,.actions,.brand,button,nav,a{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:96px}
+.brand{font:bold 32px Arial;letter-spacing:-1.6px;gap:6px;color:var(--green)}
+.brand svg{width:36px}
+button,input,a{font:inherit;color:inherit}
+button,a{border:0;background:none;cursor:pointer;min-height:46px;justify-content:center;padding:8px 16px;color:var(--green);font-weight:650;border-radius:16px;text-decoration:none}
+button:hover,a:hover{background:#e9efe5}
+:focus-visible{outline:3px solid #c77b47;outline-offset:3px}
+main:focus{outline:0}
+.primary{background:var(--green);color:white;min-height:58px;padding:12px 32px;border-radius:30px}
+.primary:hover{background:#103d31}
+.secondary,#tools button{border:1px solid #ccdacd;border-radius:30px;padding:6px 22px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.5;letter-spacing:-.7px}
+h2{font-size:22px}
+p,small{color:var(--dim)}
+.hero{display:flex;align-items:center;justify-content:space-between;min-height:calc(94svh - 96px);gap:5%;padding-bottom:5vh;touch-action:pan-y}
+.hero img{width:49%;max-height:69svh;object-fit:contain;mix-blend-mode:multiply;user-select:none}
+.copy{width:45%}
+.copy h1{font-size:clamp(40px,4.35vw,64px);line-height:1.42}
+.copy p{font-size:clamp(19px,1.7vw,24px);margin:16px 0 24px;max-width:420px}
+.dots{display:flex;align-items:center;margin:0 -7px 12px}
+.dots button{padding:0;width:26px}
+.dots button:before{content:'';background:#c8d4c8;width:9px;height:9px;border-radius:20px}
+.dots .current{width:46px}
+.dots .current:before{background:var(--green);width:34px}
+.actions{justify-content:flex-start;flex-wrap:wrap}
+.actions .primary{min-width:195px;justify-content:space-between}
+.stack,form,fieldset{display:grid;gap:16px;min-width:0}
+.stack{max-width:680px;margin:3vh auto 130px}
+.card,fieldset,.choice,input,a{border:1px solid var(--line);background:#fffefa;border-radius:22px;padding:20px;margin:0}
+.choice{justify-content:flex-start;padding:14px 20px;text-align:right}
+.choice:before{content:'';width:16px;height:16px;border:2px solid #9fb3a6;border-radius:50%}
+.choice[aria-pressed=true],.choice:hover{background:var(--mint);border-color:var(--green)}
+.choice[aria-pressed=true]:before{background:var(--green);box-shadow:inset 0 0 0 3px white}
+progress{width:100%;height:9px;accent-color:var(--green)}
+input{display:block;padding:10px 15px;width:100%;min-width:0;margin-top:6px;border-radius:12px}
+input[type=radio]{display:inline;width:auto;accent-color:var(--green)}
+.timer{text-align:center;background:var(--green);border-radius:26px;color:white;padding:22px 12px}
+.clock,.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.clock{margin:12px auto}
+.clock b{font:600 clamp(24px,6vw,42px) Arial;display:block;font-variant-numeric:tabular-nums}
+.grid{grid-template-columns:1fr 1fr}
+.grid .card{padding:16px}
+strong{display:block;font-size:23px}
+.tint{background:var(--mint);border:0}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);border:1px solid var(--line);width:min(100%,720px);background:#fffefa;border-radius:24px 24px 0 0;padding:8px 6px calc(8px + env(safe-area-inset-bottom));gap:2px}
+nav button{flex:1;font-size:15px;padding:6px 2px;flex-direction:column;gap:2px}
+nav .active{background:var(--mint)}
+svg{width:24px;height:auto}
+.danger{color:#993d30}
+#notice:not(:empty){position:fixed;bottom:110px;left:5%;right:5%;background:#173a31;color:white;text-align:center;padding:14px;border-radius:16px;z-index:3}
+[hidden]{display:none!important}
+@media(max-width:760px){
+ header{height:72px}
+ .brand{font-size:26px}
+ .brand svg{width:30px}
+ .hero{flex-direction:column-reverse;justify-content:space-evenly;min-height:calc(100svh - 72px);padding:10px 0 24px;gap:10px}
+ .hero img{width:min(88%,38svh);max-height:360px}
+ .copy{width:100%;text-align:center}
+ .copy h1{font-size:clamp(30px,8.5vw,40px)}
+ .copy p{font-size:18px;margin:10px auto 16px}
+ .dots,.actions{justify-content:center}
+ .dots{margin:0}
+ .actions .primary{flex:1;min-width:140px;justify-content:center}
+ .stack{margin-top:12px}
+ .row{flex-wrap:wrap}
+ .card,fieldset{padding:16px}
+ .grid .card{padding:12px}
+ body{font-size:17px}
+}
