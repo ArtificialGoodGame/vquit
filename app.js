@@ -229,6 +229,7 @@ document.addEventListener('click',e=>{
   if(name==='confirmSlip') return record('slip');
   if(name==='calendar') return downloadCalendar();
   if(name==='alerts') return toggleAlerts();
+  if(name==='previewAlert') return sendDaily(true);
   if(name==='good'||name==='hard') return record(name);
   if(name==='settings') answers=[...plan.answers];
   show(name,Number(value||0));

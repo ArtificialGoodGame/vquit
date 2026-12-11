@@ -5,6 +5,7 @@
 #theme{padding:0;width:46px;border:1px solid var(--line);border-radius:50%}
 .reminder p{margin:8px 0}
 .schedule{display:grid;gap:12px;min-width:0}
+summary{cursor:pointer;line-height:1.6;padding:8px 0;color:var(--green)}
 .reminder h2{display:flex;align-items:center;gap:10px}
 .reminder button{padding:6px 0;text-decoration:underline;text-underline-offset:5px}
 .stack a{overflow-wrap:anywhere;flex-wrap:wrap}

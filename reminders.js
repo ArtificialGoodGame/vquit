@@ -39,9 +39,10 @@ function setupPreferences() {
     applyTheme();
   };
   systemDark.addEventListener('change',applyTheme);
-  document.addEventListener('visibilitychange',sendDaily);
-  setInterval(sendDaily,60000);
-  navigator.serviceWorker?.ready.then(sendDaily);
+  document.addEventListener('visibilitychange',()=>sendDaily());
+  window.addEventListener('pageshow',()=>sendDaily());
+  setInterval(()=>sendDaily(),15000);
+  navigator.serviceWorker?.ready.then(()=>sendDaily());
 }
 function dailyIndex() {
   const today = Date.parse(dateKey(Date.now()));
@@ -58,27 +59,43 @@ function dailyCard() {
     <strong>${title}</strong><p>${body}</p>${button('الرسائل والتذكير','reminders')}</article>`;
 }
 function canNotify() {
-  return 'Notification' in window && 'serviceWorker' in navigator &&
+  return 'Notification' in window && 'serviceWorker' in navigator && 'ServiceWorkerRegistration' in window &&
     'showNotification' in ServiceWorkerRegistration.prototype && Notification.permission!=='denied';
 }
 function reminders() {
-  const toggle = preferences.alerts ? 'نوقّف الإشعارات' : 'نفعّل إشعار اليوم';
+  const toggle = preferences.alerts ? 'نوقّف الإشعارات' : 'نفعّل الإشعارات';
+  const time = preferences.time || (preferences.alerts?'00:00':'09:00');
   return `<h1>رسائل التوعية</h1>
-  <section class="card schedule"><h2>إشعار في التطبيق</h2>
-    <p>رسالة في النهار وقت تفتح التطبيق وإلّا وهو محلول. تنجم تظهر على شاشة القفل.</p>
-    ${canNotify() || preferences.alerts ? button(toggle,'alerts','secondary'):'<small>الإشعارات موش متاحة. تنجم تستعمل الروزنامة.</small>'}
+  <section class="card schedule"><h2>تذكير كلّ نهار</h2>
+    <p>توصلك رسالة كي يكون التطبيق محلول قدّامك، وإلّا أوّل ما تحلّو بعد الوقت اللي تختارو في نفس النهار.</p>
+    <label>وقت التذكير<input type="time" id="dailyTime" value="${time}" required></label>
+    <small>الإشعار ينجم يظهر على شاشة القفل.</small>
+    ${canNotify() || preferences.alerts ? button(toggle,'alerts',preferences.alerts?'secondary':'primary'):'<small>الإشعارات موش متاحة. ثبّت في إعدادات المتصفّح. رسالة اليوم تلقاها ديما في الرئيسية.</small>'}
+    ${preferences.alerts ? button('نجرّب إشعار توّا','previewAlert','primary'):''}
   </section>
-  <section class="card schedule"><h2>تذكير حتى والتطبيق مسكّر</h2>
+  <details class="card"><summary>تذكير بالروزنامة والتطبيق مسكّر (اختياري)</summary>
+  <div class="schedule">
     <p>اختار وقت وحمّل ملفّ الأسبوع الجاي. افتحو وزيد المواعيد لروزنامتك، بداية من غدوة.</p>
-    <label>وقت التذكير<input type="time" id="reminderTime" value="09:00" required></label>
+    <label>وقت التذكير<input type="time" id="reminderTime" value="${time}" required></label>
     ${button('نحمّل 7 تذكيرات','calendar','primary')}
     <small>الملفّ فيه رسائل عامّة برك. الروزنامة تنجم تتزامن مع حسابك. ثبّت في التنبيهات وفسّخ المواعيد من الروزنامة كي تحبّ توقّفها.</small>
-  </section>
+  </div></details>
   <h2>رسائل الأسبوع</h2>${messages.map(([title,body],i)=>card((i===dailyIndex()?'اليوم · ':'')+title,body)).join('')}`;
 }
+document.addEventListener('change',event=>{
+  const field=event.target;
+  if(field.id!=='dailyTime' || !field.reportValidity()) return;
+  preferences.time=field.value;
+  persistPreferences();
+  flash('تسجّل وقت التذكير');
+  sendDaily();
+});
 async function toggleAlerts() {
   if(preferences.alerts) preferences.alerts=false;
   else {
+    const field=document.querySelector('#dailyTime');
+    if(!field.reportValidity()) return;
+    preferences.time=field.value;
     try {
       if(!canNotify() || await Notification.requestPermission()!=='granted') {
         show('reminders');
@@ -91,16 +108,23 @@ async function toggleAlerts() {
   show('reminders');
   if(preferences.alerts) sendDaily();
 }
-async function sendDaily() {
-  const today = dateKey(Date.now());
-  if(!plan || !preferences.alerts || document.hidden || sending || preferences.sent===today) return;
+async function showWebAlert([title,body],preview) {
+  const registration=await navigator.serviceWorker.getRegistration();
+  if(!registration?.active || Notification.permission!=='granted') throw Error();
+  await registration.showNotification(preview?'تجربة · '+title:title,{
+    body,lang:'ar-TN',dir:'rtl',icon:'icon192.png',tag:preview?'vquit-preview':'vquit-daily'
+  });
+}
+async function sendDaily(preview=false) {
+  const now=new Date();
+  const today=dateKey(now);
+  const clock=pad(now.getHours())+':'+pad(now.getMinutes());
+  if(!plan || !preferences.alerts || document.hidden || sending) return;
+  if(!preview && (preferences.sent===today || clock<(preferences.time || '00:00'))) return;
   sending=true;
   try {
-    const registration=await navigator.serviceWorker.getRegistration();
-    if(!registration?.active || Notification.permission!=='granted') throw Error();
-    const [title,body]=messages[dailyIndex()];
-    await registration.showNotification(title,{body,lang:'ar-TN',dir:'rtl',icon:'icon192.png',tag:'vquit-daily'});
-    preferences.sent=today;
+    await showWebAlert(messages[dailyIndex()],preview);
+    if(!preview) preferences.sent=today;
   } catch {
     preferences.alerts=false;
     flash('ما نجّمناش نبعثوا الإشعار. ثبّت في إعدادات المتصفّح.');
