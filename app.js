@@ -22,6 +22,9 @@ const tips = [
   'بدّل روتينك. بعد الماكلة اغسل سنّيك، وجرّب تشرب قهوتك في بلاصة أخرى.'
 ];
 const paths = {
+  bell:'M5 10a7 7 0 0 1 14 0v4l2 4H3l2-4ZM10 21h4',
+  moon:'M21 14A9 9 0 0 1 10 3 9 9 0 1 0 21 14Z',
+  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
   left:'M20 12H4m7-7-7 7 7 7', right:'M4 12h16m-7-7 7 7-7 7',
   home:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
   book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
@@ -122,6 +125,7 @@ function dashboard() {
     <progress value="${Math.min(days,plan.goal)}" max="${plan.goal}"></progress>
     <small>${days>=plan.goal?'وصلت لهدفك! · ':''}باقي ${2-remaining(now).length} فرص حماية</small></div></div>
     ${button('شهِيت الفيب، عاونّي','tips:'+plan.answers[2],'primary')}
+    ${dailyCard()}
     ${future?'':`<section class="card stackless"><h2>كيفاش نهارك؟</h2><p>${check?feedback[check]:'سجّل كيفاش عديت نهارك لحدّ توّا.'}</p>
     <div class="actions">${button(check?'نبدّل إجابتي':'نسجّل نهاري','check','secondary')}${button('استعملت الفيب','slip')}</div></section>`}
     ${card('نصيحة ليك',wake[plan.answers[1]])}
@@ -172,6 +176,8 @@ function learn() {
     card('شنوّة ينجم يصير كي نبطّل؟','تنجم تقلق وإلّا تلقى صعوبة في التركيز والنوم. كان الأعراض تعبتك، احكي مع مختصّ.')+
     card('نحضّر روحي','نحّي الفيب ولوازمو من قدّامك. احكي مع شخص تثق فيه وقلّو كيفاش ينجم يعاونك.')+
     button('نصائح وقت الرغبة','tips:'+plan.answers[2],'secondary')+
+    button(icon('bell')+'رسائل التوعية','reminders','secondary')+
+    '<a href="https://www.fda.gov/consumers/consumer-updates/it-really-fda-approved" target="_blank" rel="noreferrer">FDA ↗</a>'+
     '<small>المصادر العلمية على الإنترنت</small><a href="https://smokefree.gov/quit-vaping-resources" target="_blank" rel="noreferrer">Smokefree.gov ↗</a><a href="https://www.cdc.gov/tobacco/e-cigarettes/health-effects.html" target="_blank" rel="noreferrer">CDC ↗</a>';
 }
 function help() {
@@ -183,16 +189,17 @@ function help() {
 }
 function settings() {
   return '<h1>خطّتي</h1>'+card('علاش نبطّل؟',questions[0][1][plan.answers[0]])+
+    button(icon('bell')+'رسائل التوعية والتذكير','reminders','secondary')+
     card('نهار البداية',dateKey(plan.start))+button('نعدّل الهدف والمصروف والتاريخ','edit','primary')+
     button('نبدّل إجاباتي','question:0','secondary')+
     '<p>معلوماتك تتسجّل كان في المتصفّح هذا. كان تفسخ بيانات الموقع، تتمسح خطّتك.</p>'+button('نفسخ بياناتي','reset','danger');
 }
-const pages = {intro,question,edit:planForm,home:dashboard,check:checkin,slip,tips:cravings,learn,help,settings,
+const pages = {intro,question,edit:planForm,home:dashboard,check:checkin,slip,tips:cravings,learn,help,settings,reminders,
   reset:()=>'<h1>نفسخوا كلّ شي؟</h1><p>الخطّة والتقدّم وإجاباتك باش يتمسحوا من الجهاز هذا.</p>'+button('نخلّي بياناتي','settings','primary')+button('إي، نفسخ الكلّ','erase','danger')};
 function show(name,i=0) {
   screen=name;
   step=i;
-  tools.innerHTML = ['tips','check','slip','reset'].includes(name)?button('رجوع',name==='reset'?'settings':'home'):'';
+  tools.innerHTML = ['tips','check','slip','reset','reminders'].includes(name)?button('رجوع',name==='reset'?'settings':'home'):'';
   const tabs = {home:'الرئيسية',book:'نتعلّم',help:'مساعدة',settings:'خطّتي'};
   nav.hidden = !['home','learn','help','settings'].includes(name);
   nav.innerHTML = Object.entries(tabs).map(([id,label])=>{
@@ -216,10 +223,12 @@ document.addEventListener('click',e=>{
     return step===2?show('edit'):show('question',step+1);
   }
   if(name==='erase') {
-    if(save(null)) { answers=[]; show('intro'); }
+    if(save(null)) { answers=[]; resetPreferences(); show('intro'); }
     return;
   }
   if(name==='confirmSlip') return record('slip');
+  if(name==='calendar') return downloadCalendar();
+  if(name==='alerts') return toggleAlerts();
   if(name==='good'||name==='hard') return record(name);
   if(name==='settings') answers=[...plan.answers];
   show(name,Number(value||0));
@@ -232,6 +241,7 @@ main.addEventListener('touchend',e=>{
   const dy=e.changedTouches[0].clientY-touch.clientY;
   if(Math.abs(dx)>Math.max(45,Math.abs(dy))) show('intro',Math.min(3,Math.max(0,step+Math.sign(dx))));
 });
+setupPreferences();
 show(plan?'home':'intro');
 setInterval(tick,1000);
 if ('serviceWorker' in navigator && location.protocol!=='file:') {

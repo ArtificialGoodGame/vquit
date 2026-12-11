@@ -1,6 +1,24 @@
 @font-face{font-family:Vazir;src:url(arabic.woff2);font-weight:400;font-display:swap}
 @font-face{font-family:Vazir;src:url(bold.woff2);font-weight:700;font-display:swap}
 *{box-sizing:border-box}
+.controls{display:flex;align-items:center;gap:8px}
+#theme{padding:0;width:46px;border:1px solid var(--line);border-radius:50%}
+.reminder p{margin:8px 0}
+.schedule{display:grid;gap:12px;min-width:0}
+.reminder h2{display:flex;align-items:center;gap:10px}
+.reminder button{padding:6px 0;text-decoration:underline;text-underline-offset:5px}
+.stack a{overflow-wrap:anywhere;flex-wrap:wrap}
+:root[data-theme=dark]{color-scheme:dark;--paper:#10221f;--ink:#f5f5e9;--dim:#c0d3cb;--green:#a2dfbd;--mint:#24463c;--line:#405e53}
+[data-theme=dark] :is(.card,fieldset,.choice,input,a,nav){background:#192f29}
+[data-theme=dark] :is(.tint,.active,button:hover,a:hover,.choice[aria-pressed=true]){background:var(--mint)}
+[data-theme=dark] :is(.primary,.timer){background:#205b48;color:#fff}
+[data-theme=dark] .primary:hover{background:#2b705a}
+[data-theme=dark] .danger{color:#ffafa4}
+[data-theme=dark] .brand path{fill:currentColor}
+[data-theme=dark] .hero img{border-radius:16%;mask-image:none;filter:brightness(.82)}
+[data-theme=dark] .dots button:not(.current):before{background:#627e73}
+[data-theme=dark] #notice:not(:empty){background:#d9efdf;color:#12372b}
+@media(max-width:370px){#tools button{padding-inline:10px!important}.controls{gap:4px}}
 :root{--green:#185944;--ink:#183b33;--dim:#51685f;--paper:#fcf9f2;--mint:#e5eee3;--line:#d9e1d6}
 body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.75 Vazir,Arial,sans-serif}
 header,main{width:min(90%,1100px);margin:auto}
