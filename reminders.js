@@ -66,7 +66,7 @@ function reminders() {
   const toggle = preferences.alerts ? 'نوقّف الإشعارات' : 'نفعّل الإشعارات';
   return `<h1>رسائل التوعية</h1>
   <section class="card schedule"><h2>تذكير على ريتمك</h2>
-    <p>نختارولك وقت حسب عاداتك ووقت المتابعة متاع البارح. توصلك رسالة واحدة في النهار كي يكون التطبيق محلول، وإلّا كي ترجع قبل التسعة متاع الليل.</p>
+    <p>كي يكون التطبيق محلول قدّامك، تنجم توصلك حتى لثلاثة إشعارات في النهار، الصباح وبعد الظهر والعشيّة. نختاروا التوقيت حسب عاداتك ومتابعة البارح، وبين كلّ إشعار والآخر ثلاث ساعات على الأقلّ.</p>
     <small>الإشعار ينجم يظهر على شاشة القفل.</small>
     ${canNotify() || preferences.alerts ? button(toggle,'alerts',preferences.alerts?'secondary':'primary'):'<small>الإشعارات موش متاحة. تلقى رسالة اليوم ديما في الرئيسية.</small>'}
   </section>
@@ -98,9 +98,26 @@ function reminderMinute(now, currentPlan) {
   // First vape at waking, after breakfast, later in the day, or occasionally.
   return [480, 540, 720, 1080][currentPlan.answers[1]] ?? 720;
 }
-function reminderDue(now,currentPlan,sent) {
+function reminderSlot(now,currentPlan,sent) {
   const minutes = now.getHours()*60 + now.getMinutes();
-  return minutes < 21*60 && sent !== dateKey(now) && minutes >= reminderMinute(now,currentPlan);
+  const today = dateKey(now);
+  // Older versions saved only a date. Resume the new schedule the next day.
+  if(minutes<480 || minutes>=1260 || sent===today) return -1;
+  const anchor=reminderMinute(now,currentPlan);
+  const schedule=[540,840,1140];
+  const nearest=anchor<690 ? 0 : anchor<990 ? 1 : 2;
+  schedule[nearest]=Math.max(schedule[nearest]-60,Math.min(schedule[nearest]+60,anchor));
+  // Only the most recent slot is eligible, even after a long absence.
+  let slot=2;
+  while(slot>=0 && minutes<schedule[slot]) slot--;
+  if(sent?.date===today && slot<=sent.slot) return -1;
+  if(sent?.time && now.getTime()-sent.time<3*3600000) return -1;
+  return slot;
+}
+function reminderMessage(slot) {
+  const index=dailyIndex();
+  if(slot===1) return ['وقت الرغبة، جرّب هالحاجة',tips[plan.answers[2]]];
+  return messages[(index+(slot===2?3:0))%messages.length];
 }
 async function showWebAlert([title,body]) {
   const registration=await navigator.serviceWorker.getRegistration();
@@ -109,11 +126,13 @@ async function showWebAlert([title,body]) {
 }
 async function sendDaily() {
   const now=new Date();
-  if(!plan || !preferences.alerts || document.hidden || sending || !reminderDue(now,plan,preferences.sent)) return;
+  if(!plan || !preferences.alerts || document.hidden || sending) return;
+  const slot=reminderSlot(now,plan,preferences.sent);
+  if(slot<0) return;
   sending=true;
   try {
-    await showWebAlert(messages[dailyIndex()]);
-    preferences.sent=dateKey(now);
+    await showWebAlert(reminderMessage(slot));
+    preferences.sent={date:dateKey(now),slot,time:now.getTime()};
   } catch {
     preferences.alerts=false;
     flash('ما نجّمناش نبعثوا الإشعار. ثبّت في إعدادات المتصفّح.');
